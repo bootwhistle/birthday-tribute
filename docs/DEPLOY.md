@@ -70,12 +70,21 @@ gh repo create birthday-tribute --public --source . --push   # or create the rep
 
 3. **Deploy.** Open the `*.vercel.app` URL and send one test message with a short video.
 
-## 4. Custom domain (Squarespace DNS)
+## 4. Custom domain
+
+First find out **where the DNS is hosted**. That isn't always where you bought the domain:
+
+```bash
+nslookup -type=NS bootwhistle.com
+```
+
+bootwhistle.com uses `*.ns.cloudflare.com` nameservers, so the record goes in **Cloudflare**, even though Squarespace is the registrar. Records added in Squarespace's DNS panel are ignored.
 
 1. Vercel → Project → **Settings → Domains → Add** `birthday.bootwhistle.com`. Vercel shows a **CNAME** record to create.
-2. Squarespace → **Domains → bootwhistle.com → DNS → Custom records → Add**:
-   - Type `CNAME`, Host `birthday`, Data: the value Vercel showed
-3. Wait for Vercel to show *Valid configuration* (usually minutes, at most a few hours). Vercel issues the HTTPS certificate automatically.
+2. Cloudflare → **bootwhistle.com → DNS → Records → Add record**:
+   - Type `CNAME`, Name `birthday`, Target: the value Vercel showed
+   - **Proxy status: DNS only (grey cloud).** Vercel issues its own HTTPS certificate, and the orange proxy gets in the way.
+3. Wait for Vercel to show *Valid configuration* (usually a few minutes with Cloudflare). Vercel issues the HTTPS certificate automatically.
 
 This leaves `www.bootwhistle.com` free for a future portfolio site.
 

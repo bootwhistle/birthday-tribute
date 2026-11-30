@@ -15,6 +15,21 @@ describe("createMessageSchema", () => {
     expect(r.relationship).toBeUndefined();
   });
 
+  it("accepts the exact payload the browser form sends for a text-only message", () => {
+    // FormData.get() returns null for missing fields and the form sends media: null
+    const r = createMessageSchema.safeParse({
+      name: "Aunt Mary",
+      relationship: null,
+      email: null,
+      body: "Happy birthday!",
+      showOnTribute: true,
+      website: "",
+      media: null,
+    });
+    expect(r.success).toBe(true);
+    expect(r.data?.media).toBeNull();
+  });
+
   it("accepts a clip with no written message", () => {
     expect(createMessageSchema.safeParse({ name: "Joe", media: clip }).success).toBe(true);
   });

@@ -149,12 +149,12 @@ export function MessageForm({ config }: Props) {
             body,
             showOnTribute: form.get("showOnTribute") === "on",
             website: form.get("website"),
-            media: clip && {
+            media: clip ? {
               kind: clip.kind,
               source: clip.source,
               contentType: clip.contentType,
               bytes: clip.blob.size,
-            },
+            } : undefined,
           },
         );
         saved = true;

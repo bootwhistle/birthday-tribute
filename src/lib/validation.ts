@@ -5,7 +5,7 @@ const optionalText = (max: number) =>
     .string()
     .trim()
     .max(max)
-    .optional()
+    .nullish() // browsers send null for empty fields
     .transform((v) => v || undefined);
 
 export const createMessageSchema = z
@@ -14,11 +14,11 @@ export const createMessageSchema = z
     relationship: optionalText(80),
     email: z
       .union([z.literal(""), z.email("That email doesn't look right").max(200)])
-      .optional()
+      .nullish()
       .transform((v) => (v ? v.toLowerCase() : undefined)),
     body: optionalText(5000),
     showOnTribute: z.boolean().default(true),
-    website: z.string().optional(), // honeypot: real people never fill this in
+    website: z.string().nullish(), // honeypot: real people never fill this in
     media: z
       .object({
         kind: z.enum(["video", "audio"]),
@@ -26,7 +26,7 @@ export const createMessageSchema = z
         contentType: z.string().regex(/^(video|audio)\/[\w.+-]+$/, "Unsupported file type"),
         bytes: z.number().int().positive(),
       })
-      .optional(),
+      .nullish(), // null = text-only message
   })
   .refine((d) => d.body || d.media, {
     message: "Please write a message or add a video or audio clip",

@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Warm, high-contrast palette with large type: many guests will be in their 70s and 80s. */
+@theme {
+  --color-paper: #fbf7f0;
+  --color-card: #ffffff;
+  --color-ink: #1e2a3a;
+  --color-muted: #586272;
+  --color-line: #e6dccb;
+  --color-gold: #b8862b;
+  --color-gold-deep: #7d5a17;
+  --color-gold-soft: #f5ead3;
+  --color-danger: #a12a2a;
+  --color-success: #2f6b3a;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+html {
+  font-size: 112.5%; /* 18px base */
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+/* Reusable building blocks (Tailwind v4 custom utilities). */
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-ink text-paper hover:bg-ink/90;
+}
+@utility btn-secondary {
+  @apply btn border-2 border-ink/20 bg-card text-ink hover:border-ink/40;
+}
+@utility btn-danger {
+  @apply btn border-2 border-danger/30 bg-card text-danger hover:border-danger/60;
+}
+@utility field-label {
+  @apply mb-2 block font-semibold;
+}
+@utility field-hint {
+  @apply mt-1 text-sm text-muted;
+}
+@utility input {
+  @apply block w-full rounded-xl border-2 border-line bg-card px-4 py-3 text-lg text-ink placeholder:text-muted/70 focus:border-gold focus:outline-none;
+}
+@utility card {
+  @apply rounded-3xl border border-line bg-card shadow-[0_1px_2px_rgba(30,42,58,0.06),0_8px_24px_rgba(30,42,58,0.05)];
+}

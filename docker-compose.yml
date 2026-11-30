@@ -1,0 +1,46 @@
+# Local development services: Postgres + SeaweedFS (an S3-compatible stand-in for Cloudflare R2).
+#   docker compose up -d
+#   npm run storage:setup   (creates the bucket + CORS rules)
+#   npm run db:migrate
+#   npm run dev
+#
+# `--profile app` also runs the production Docker image (for self-hosting tests).
+
+name: birthday-tribute
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tribute
+      POSTGRES_PASSWORD: tribute
+      POSTGRES_DB: tribute
+    ports: ["5439:5432"]  # 5439 avoids clashing with locally installed Postgres servers
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tribute"]
+      interval: 5s
+      retries: 10
+
+  # S3-compatible stand-in for Cloudflare R2. With no identities configured it
+  # accepts any credentials, which is fine for local dev only.
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    command: server -dir=/data -s3 -s3.port=8333
+    ports: ["8333:8333"]
+    volumes: [s3data:/data]
+
+  app:
+    profiles: [app]
+    build: .
+    env_file: .env.local
+    environment:
+      DATABASE_URL: postgres://tribute:tribute@db:5432/tribute
+    ports: ["3000:3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  s3data:

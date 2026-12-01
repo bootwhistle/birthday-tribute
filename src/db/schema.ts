@@ -46,3 +46,28 @@ export const messages = pgTable(
 
 export type Message = typeof messages.$inferSelect;
 export type NewMessage = typeof messages.$inferInsert;
+
+/** "Having trouble?" reports from guests. Shown only on the admin page; never emailed. */
+export const helpRequests = pgTable(
+  "help_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    name: text("name").notNull(),
+    email: text("email"), // optional: lets the family reply
+    body: text("body").notNull(),
+    userAgent: text("user_agent"), // device/browser, handy for "the upload won't work" reports
+    resolved: boolean("resolved").notNull().default(false),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("help_requests_resolved_idx").on(t.resolved, t.createdAt)],
+);
+
+export type HelpRequest = typeof helpRequests.$inferSelect;
+
+/** Small key/value settings the admin can change without a redeploy (e.g. the home page photo). */
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

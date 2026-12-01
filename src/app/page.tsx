@@ -1,13 +1,17 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Loading } from "@/components/Loading";
 import { connection } from "next/server";
 import { MessageForm } from "@/components/MessageForm";
 import { siteConfig } from "@/lib/config";
+import { HERO_PHOTO, getSetting, heroPhotoUrl } from "@/lib/settings";
 
 async function HomeContent() {
   await connection(); // read env per request, so closing submissions needs no rebuild
   const config = siteConfig();
   const { honoreeName, eventDateLabel, submitBy } = config;
+  // A missing photo (or a database hiccup) should never take the form down.
+  const photoUrl = heroPhotoUrl(await getSetting(HERO_PHOTO).catch(() => null));
 
   return (
     <main className="mx-auto w-full max-w-3xl px-5 pb-20 pt-12 sm:pt-20">
@@ -15,6 +19,14 @@ async function HomeContent() {
         <p className="font-serif text-[7rem] leading-none text-gold sm:text-[9rem]" aria-hidden>
           80
         </p>
+        {photoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- served from our own redirect to storage
+          <img
+            src={photoUrl}
+            alt={honoreeName}
+            className="mx-auto mt-4 size-52 rounded-full border-4 border-gold object-cover shadow-lg sm:size-64"
+          />
+        )}
         <h1 className="mt-2 font-serif text-4xl font-semibold text-balance sm:text-5xl">
           Help us celebrate {honoreeName}&apos;s 80th birthday
         </h1>
@@ -57,6 +69,9 @@ async function HomeContent() {
 
       <footer className="mt-16 text-center text-sm text-muted">
         Messages are reviewed by the family before anything is shared.
+        <br />
+        Having trouble?{" "}
+        <Link href="/help" className="underline">Let us know</Link>
       </footer>
     </main>
   );

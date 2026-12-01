@@ -87,6 +87,9 @@ const EXTENSIONS: Record<string, string> = {
   "audio/wav": "wav",
   "audio/x-wav": "wav",
   "audio/aac": "aac",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
 };
 
 export function extensionFor(contentType: string) {

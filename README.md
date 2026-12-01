@@ -15,6 +15,8 @@ I built it for my dad's 80th birthday. Everything personal is set through enviro
 - **Record in the browser** with `MediaRecorder` (WebM on Chrome/Edge/Firefox, MP4 on Safari/iOS). Includes a countdown, a timer with an auto-stop limit, and a preview before sending.
 - **Large uploads go straight to object storage** through presigned URLs, so the web server never handles video bytes. The browser shows a progress bar and can retry if the connection drops.
 - **Moderation dashboard**: approve or reject messages, set the display order, add private notes, delete messages, and export a CSV of guest emails for thank-you notes.
+- **Help requests**: a "Having trouble?" page lets guests report problems (with their device/browser attached). Reports land in their own admin tab to resolve or delete; nothing is emailed.
+- **Home page photo**: upload, replace or remove the honoree's photo from the admin page. The browser shrinks it before a direct-to-storage upload, so no redeploy is needed.
 - **Tribute wall** shows approved messages in a masonry layout. It respects each guest's consent setting and can be locked with a share key until the big day.
 - **Tribute video compiler** (`npm run compile-video`): uses FFmpeg to build title cards, a blurred background fill for portrait phone videos, lower-third name captions, waveform visuals for voice notes, text cards for written messages, and loudness normalization. The output is a single MP4.
 - **Accessible by design** for older guests: 18px base text, large touch targets, high contrast, plain-language errors, and screen-reader labels and live regions.
@@ -104,12 +106,14 @@ See **[docs/DEPLOY.md](docs/DEPLOY.md)**. It covers Neon, Cloudflare R2, Vercel 
 src/
   app/
     page.tsx                         message form (landing page)
-    thanks/  tribute/                thank-you page, tribute wall
+    thanks/  tribute/  help/         thank-you page, tribute wall, "Having trouble?" form
+    photo/                           redirect to the current home page photo
     admin/                           login + moderation dashboard
     api/messages/                    POST create, POST :id/complete
-    api/admin/                       login, logout, messages/:id (PATCH/DELETE), export (JSON/CSV)
-  components/                        MessageForm, Recorder, AdminDashboard
-  db/schema.ts                       Drizzle schema (single `messages` table)
+    api/help/                        POST a help request
+    api/admin/                       login, logout, messages/:id, help/:id, photo, export (JSON/CSV)
+  components/                        MessageForm, Recorder, AdminDashboard, HelpForm, HelpRequestsPanel, SitePhotoPanel
+  db/schema.ts                       Drizzle schema (messages, help_requests, site_settings)
   lib/                               auth, storage (S3/R2), validation (Zod), rate limit, config
 drizzle/                             generated SQL migrations
 scripts/

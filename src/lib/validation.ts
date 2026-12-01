@@ -42,3 +42,29 @@ export const updateMessageSchema = z.object({
   sortOrder: z.number().int().min(-100000).max(100000).optional(),
   adminNote: z.string().max(1000).nullable().optional(),
 });
+
+export const createHelpRequestSchema = z.object({
+  name: z.string().trim().min(1, "Please enter your name").max(80),
+  email: z
+    .union([z.literal(""), z.email("That email doesn't look right").max(200)])
+    .nullish()
+    .transform((v) => (v ? v.toLowerCase() : undefined)),
+  body: z.string().trim().min(1, "Please tell us what went wrong").max(3000),
+  website: z.string().nullish(), // honeypot
+});
+
+export const updateHelpRequestSchema = z.object({
+  resolved: z.boolean(),
+});
+
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+
+export const photoUploadSchema = z.object({
+  contentType: z.enum(PHOTO_TYPES, "Please choose a JPG, PNG or WebP photo"),
+  bytes: z.number().int().positive().max(MAX_PHOTO_BYTES, "That photo is too large (15 MB max)"),
+});
+
+export const photoCompleteSchema = z.object({
+  key: z.string().regex(/^site\/hero-[0-9a-f-]{36}\.(jpg|png|webp)$/, "Invalid photo"),
+});

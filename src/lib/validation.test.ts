@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMessageSchema, updateMessageSchema } from "./validation";
+import { createHelpRequestSchema, createMessageSchema, updateMessageSchema } from "./validation";
 
 const clip = { kind: "video", source: "recorded", contentType: "video/webm", bytes: 1024 } as const;
 
@@ -63,5 +63,22 @@ describe("updateMessageSchema", () => {
     expect(updateMessageSchema.parse({ status: "approved" })).toEqual({ status: "approved" });
     expect(updateMessageSchema.safeParse({ status: "deleted" }).success).toBe(false);
     expect(updateMessageSchema.safeParse({ sortOrder: 1.5 }).success).toBe(false);
+  });
+});
+
+describe("createHelpRequestSchema", () => {
+  it("accepts a report without an email", () => {
+    const r = createHelpRequestSchema.parse({ name: " Bob ", email: null, body: " Upload stuck at 40% ", website: "" });
+    expect(r).toMatchObject({ name: "Bob", body: "Upload stuck at 40%" });
+    expect(r.email).toBeUndefined();
+  });
+
+  it("needs a name and a description", () => {
+    expect(createHelpRequestSchema.safeParse({ name: "", body: "x" }).success).toBe(false);
+    expect(createHelpRequestSchema.safeParse({ name: "Bob", body: "  " }).success).toBe(false);
+  });
+
+  it("rejects a bad email", () => {
+    expect(createHelpRequestSchema.safeParse({ name: "Bob", email: "nope", body: "x" }).success).toBe(false);
   });
 });

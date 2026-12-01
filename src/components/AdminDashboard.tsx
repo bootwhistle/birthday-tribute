@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatBytes } from "@/lib/format";
+import type { AdminHelpRequest } from "@/lib/help";
 import type { AdminMessage } from "@/lib/messages";
+import { HelpRequestsPanel } from "./HelpRequestsPanel";
+import { SitePhotoPanel } from "./SitePhotoPanel";
+
+type Section = "messages" | "help" | "photo";
+const SECTION_TITLES: Record<Section, string> = { messages: "Messages", help: "Help requests", photo: "Site photo" };
 
 type Status = AdminMessage["status"];
 type Filter = Status | "all";
@@ -131,9 +137,24 @@ function MessageCard({
   );
 }
 
-export function AdminDashboard({ initialItems, tributeKey }: { initialItems: AdminMessage[]; tributeKey: string | null }) {
+export function AdminDashboard({
+  initialItems,
+  initialHelp,
+  photoUrl,
+  honoreeName,
+  tributeKey,
+}: {
+  initialItems: AdminMessage[];
+  initialHelp: AdminHelpRequest[];
+  photoUrl: string | null;
+  honoreeName: string;
+  tributeKey: string | null;
+}) {
   const router = useRouter();
+  const [section, setSection] = useState<Section>("messages");
   const [items, setItems] = useState(initialItems);
+  const [help, setHelp] = useState(initialHelp);
+  const openHelp = help.filter((r) => !r.resolved).length;
   const [filter, setFilter] = useState<Filter>("pending");
   const [error, setError] = useState<string | null>(null);
 
@@ -173,7 +194,7 @@ export function AdminDashboard({ initialItems, tributeKey }: { initialItems: Adm
   return (
     <main className="mx-auto w-full max-w-6xl px-5 py-10">
       <header className="mb-8 flex flex-wrap items-center gap-4">
-        <h1 className="mr-auto font-serif text-3xl">Messages</h1>
+        <h1 className="mr-auto font-serif text-3xl">{SECTION_TITLES[section]}</h1>
         <a className="btn-secondary min-h-10 px-4 py-2 text-sm" href={`/tribute${tributeKey ? `?key=${encodeURIComponent(tributeKey)}` : ""}`} target="_blank">
           View tribute page ↗
         </a>
@@ -182,6 +203,39 @@ export function AdminDashboard({ initialItems, tributeKey }: { initialItems: Adm
         <button className="btn-secondary min-h-10 px-4 py-2 text-sm" onClick={logout}>Log out</button>
       </header>
 
+      <nav className="mb-8 flex gap-1 border-b-2 border-line" aria-label="Admin sections">
+        {(
+          [
+            ["messages", `Messages (${items.length})`],
+            ["help", "Help requests"],
+            ["photo", "Site photo"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setSection(id)}
+            aria-pressed={section === id}
+            className={`-mb-0.5 flex items-center gap-2 border-b-2 px-4 py-2 font-semibold ${
+              section === id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+            {id === "help" && openHelp > 0 && (
+              <span className="rounded-full bg-danger px-2 py-0.5 text-xs text-paper">{openHelp}</span>
+            )}
+          </button>
+        ))}
+      </nav>
+
+      {/* Kept mounted (just hidden) so switching tabs doesn't lose state. */}
+      <div hidden={section !== "photo"}>
+        <SitePhotoPanel initialUrl={photoUrl} honoreeName={honoreeName} />
+      </div>
+
+      {section === "photo" ? null : section === "help" ? (
+        <HelpRequestsPanel items={help} setItems={setHelp} />
+      ) : (
+        <>
       <dl className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {[
           ["Total", items.length],
@@ -220,6 +274,8 @@ export function AdminDashboard({ initialItems, tributeKey }: { initialItems: Adm
           <MessageCard key={m.id} m={m} onUpdate={(p) => update(m.id, p)} onDelete={() => remove(m.id)} />
         ))}
       </div>
+        </>
+      )}
     </main>
   );
 }

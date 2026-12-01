@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SiteConfig } from "@/lib/config";
@@ -12,7 +13,7 @@ type PendingUpload = { id: string; url: string; contentType: string };
 type Phase = "idle" | "saving" | "uploading";
 
 // "Who you are" fields carried over when someone sends another message (this tab only).
-const SENDER_KEY = "tribute:sender";
+export const SENDER_KEY = "tribute:sender";
 const SENDER_FIELDS = ["name", "relationship", "email"] as const;
 
 const MODES: { id: Mode; icon: string; label: string }[] = [
@@ -339,7 +340,8 @@ export function MessageForm({ config }: Props) {
 
       {error && (
         <p role="alert" className="rounded-xl bg-danger/10 px-4 py-3 font-medium text-danger">
-          {error}
+          {error}{" "}
+          <Link href="/help" className="whitespace-nowrap underline">Still stuck? Let us know</Link>
         </p>
       )}
 

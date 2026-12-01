@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SiteConfig } from "@/lib/config";
 import { formatBytes } from "@/lib/format";
 import { Recorder, type RecordedClip } from "./Recorder";
@@ -10,6 +10,10 @@ type Mode = "none" | "video" | "audio" | "upload";
 type Clip = RecordedClip & { kind: "video" | "audio"; source: "recorded" | "uploaded"; fileName?: string };
 type PendingUpload = { id: string; url: string; contentType: string };
 type Phase = "idle" | "saving" | "uploading";
+
+// "Who you are" fields carried over when someone sends another message (this tab only).
+const SENDER_KEY = "tribute:sender";
+const SENDER_FIELDS = ["name", "relationship", "email"] as const;
 
 const MODES: { id: Mode; icon: string; label: string }[] = [
   { id: "none", icon: "✍️", label: "Write a message" },
@@ -84,7 +88,41 @@ export function MessageForm({ config }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingUpload | null>(null);
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const sentRef = useRef(false);
+
   const busy = phase !== "idle";
+
+  // Runs on first load and again each time the page is shown after "Send another message"
+  // (cacheComponents keeps this form's old state alive while it's hidden).
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+
+    if (sentRef.current) {
+      // Clear the message and clip from the last send; keep name/relationship/email.
+      sentRef.current = false;
+      setMode("none");
+      setClip(null);
+      setPending(null);
+      setError(null);
+      setProgress(0);
+      setPhase("idle");
+      const body = form.elements.namedItem("body") as HTMLTextAreaElement | null;
+      if (body) body.value = "";
+    }
+
+    // Fill in the sender's details if the form came back empty (e.g. after a reload).
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(SENDER_KEY) ?? "{}") as Record<string, string>;
+      for (const field of SENDER_FIELDS) {
+        const input = form.elements.namedItem(field) as HTMLInputElement | null;
+        if (input && !input.value && saved[field]) input.value = saved[field];
+      }
+    } catch {
+      // Storage blocked or bad JSON: just leave the fields as they are.
+    }
+  }, []);
 
   function chooseMode(next: Mode) {
     if (busy || next === mode) return;
@@ -164,6 +202,15 @@ export function MessageForm({ config }: Props) {
           await sendClip(upload, clip.blob);
         }
       }
+      try {
+        sessionStorage.setItem(
+          SENDER_KEY,
+          JSON.stringify(Object.fromEntries(SENDER_FIELDS.map((f) => [f, String(form.get(f) ?? "").trim()]))),
+        );
+      } catch {
+        // Storage unavailable: they'll just retype their name.
+      }
+      sentRef.current = true;
       router.push(`/thanks?name=${encodeURIComponent(name.split(" ")[0])}`);
     } catch (err) {
       setPhase("idle");
@@ -178,7 +225,7 @@ export function MessageForm({ config }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="card space-y-8 p-6 sm:p-10" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="card space-y-8 p-6 sm:p-10" noValidate>
       <div className="grid gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className="field-label">
